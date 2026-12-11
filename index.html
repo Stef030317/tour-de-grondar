@@ -567,10 +567,17 @@ function draw(){
 /* ---------- boucle et commandes ---------- */
 let last=0,acc=0,lastSent=-1;
 const isGuest=()=>net&&net.role==='guest'&&net.live;
-function loop(t){acc+=Math.min(100,t-last);last=t;
+let lastRecv=0;
+function tick(t){acc+=Math.min(100,Math.max(0,t-last));last=t;
  while(acc>=1000/60){if(!isGuest())update();acc-=1000/60}
- if(net&&net.role==='host')netSend();
- draw();requestAnimationFrame(loop)}
+ if(net&&net.role==='host')netSend()}
+function loop(t){tick(t);draw();
+ if(isGuest()&&performance.now()-lastRecv>1500)overlay([['EN ATTENTE','#ffd23f',14],['L’écran de Tino','#fff',8],['doit rester ouvert','#fff',8],['et au premier plan','#5fe0f0',8]]);
+ requestAnimationFrame(loop)}
+/* quand l'onglet de Tino est caché (autre onglet, autre fenêtre), le navigateur arrête l'affichage :
+   une horloge dans un worker continue de faire avancer la partie pour Nina */
+try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));
+ wk.onmessage=()=>{if(document.hidden&&net&&net.role==='host')tick(performance.now())}}catch(e){}
 /* joueur 1 (Tino) : flèches + Espace/Entrée ; joueur 2 (Nina) : ZQSD + F (touches physiques, marche aussi en QWERTY avec WASD)
    en réseau : chaque appareil contrôle son propre personnage avec toutes ses touches */
 const map1={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'jump',Spacebar:'jump'};
@@ -696,7 +703,7 @@ function netSend(){const c=net.conn;if(!net.live||!c||!c.open||frame===lastSent)
 /* côté Nina : envoie ses touches, affiche l'état reçu */
 function sendInput(){if(!net||!net.conn||!net.conn.open)return;const k=K[0];
  try{net.conn.send({t:'in',k:{left:!!k.left,right:!!k.right,up:!!k.up,down:!!k.down,jump:!!k.jump}})}catch(e){}}
-function onGuestData(d){if(!d)return;
+function onGuestData(d){if(!d)return;lastRecv=performance.now();
  if(d.t==='full'){quitNet();setMsg('Cette partie a déjà deux joueurs.');return}
  if(d.t!=='s')return;
  if(d.th!==theme||!LY||coins.length!==d.co.length){theme=d.th;loadLayout(theme);makeCoins();hams=LY.ham.map(([x,g])=>({x,g,got:0}))}
