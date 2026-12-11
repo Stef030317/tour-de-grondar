@@ -60,21 +60,20 @@ kbd{font:400 10px "Press Start 2P",monospace;background:#2a1b57;border:1px solid
 .net button{font:400 10px "Press Start 2P",monospace;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--hot);color:#fff;box-shadow:0 4px 0 #8e1f2a;cursor:pointer}
 .net button.alt{background:#3d2a7a;box-shadow:0 4px 0 #120a33}
 .net button:focus-visible,.net input:focus-visible{outline:3px solid var(--acc)}
-.net input{font:400 16px "Press Start 2P",monospace;width:8.5em;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid #6b55b8;background:#120a33;color:var(--acc);text-transform:uppercase;letter-spacing:.15em}
+.net input{font:400 16px "Press Start 2P",monospace;width:11em;max-width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid #6b55b8;background:#120a33;color:var(--acc);text-transform:uppercase;letter-spacing:.15em}
 .net .code{font:400 clamp(26px,9vw,40px)/1.2 "Press Start 2P",monospace;color:var(--acc);letter-spacing:.12em;margin:4px 0 2px}
 .net p{margin:10px 0 0;color:#d9ccf5;font-size:15px}
 </style>
 <section class="net" aria-label="Jeu en réseau">
 <h2>Jeu en réseau</h2>
 <div class="row" id="netMenu">
-<button id="hostBtn">Créer une partie</button>
-<span>ou</span>
-<input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie">
-<button id="joinBtn" class="alt">Rejoindre</button>
+<input id="codeIn" maxlength="10" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie">
+<button id="hostBtn">Créer avec ce code</button>
+<button id="joinBtn" class="alt">Rejoindre ce code</button>
 </div>
 <div id="netCode" class="code" hidden></div>
 <div class="row" id="shareRow" hidden><button id="shareBtn" class="alt">Envoyer le lien</button><span id="shareUrl" style="font-size:13px;word-break:break-all;color:#b9a9e0"></span></div>
-<p id="netMsg">Chacun ouvre ce jeu sur son ordinateur ou son téléphone. L’un crée la partie et joue Tino, l’autre tape le code et joue Nina.</p>
+<p id="netMsg">Joueur 1 : tape le code de ton choix (3 à 10 lettres ou chiffres, par exemple TINO42) puis « Créer avec ce code », et envoie ce code à l’autre joueur. Joueur 2 : tape le même code puis « Rejoindre ce code ».</p>
 <div class="row" style="margin-top:10px"><button id="quitBtn" class="alt" hidden>Quitter le réseau</button></div>
 </section>
 <div class="info">
@@ -620,12 +619,15 @@ function errText(e){const t=e&&e.type;
  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed')return'Impossible de joindre le serveur de mise en relation. Vérifie la connexion Internet.';
  if(t==='browser-incompatible')return'Ce navigateur ne permet pas le jeu en réseau.';
  return'Erreur réseau ('+(t||'inconnue')+').'}
+const CODE_RE=/^[A-Z0-9]{3,10}$/;
 async function startHost(){audio();
+ const want=codeIn.value.trim().toUpperCase();
+ if(want&&!CODE_RE.test(want)){setMsg('Le code doit faire 3 à 10 caractères, seulement des lettres (sans accent) et des chiffres.');codeIn.focus();return}
  try{await loadPeer()}catch(e){setMsg('Impossible de charger le module réseau. Il faut une connexion Internet.');return}
- const code=mkCode(),peer=new Peer(PFX+code,PEER_OPTS);
+ const code=want||mkCode(),peer=new Peer(PFX+code,PEER_OPTS);
  net={role:'host',peer,conn:null,live:false,code};NP=2;uiNet();state='title';resetPlayers();
  setMsg('Connexion au serveur…');
- peer.on('open',()=>{netCode.textContent=code;netCode.hidden=false;showShare(code);setMsg('Donne ce code à l’autre joueur. Il l’écrit dans « Rejoindre » sur son appareil. Tu joues Tino.')});
+ peer.on('open',()=>{netCode.textContent=code;netCode.hidden=false;showShare(code);setMsg('Partie créée ! Envoie ce code à l’autre joueur : il le tape puis appuie sur « Rejoindre ce code ». Tu joues Tino.')});
  peer.on('connection',c=>{
   if(net.conn){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return}
   net.conn=c;
@@ -634,11 +636,11 @@ async function startHost(){audio();
   c.on('close',()=>{if(net&&net.conn===c){net.conn=null;net.live=false;K[1]={};netCode.hidden=false;showShare(net.code);setMsg('Nina s’est déconnectée. Elle peut revenir avec le même code.')}});
  });
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
- peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();net=null;startHost();return}if(!net||!net.live)setMsg(errText(e))});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){if(want){quitNet();setMsg('Le code '+want+' est déjà utilisé par une autre partie. Choisis-en un autre.');codeIn.focus();return}peer.destroy();net=null;startHost();return}if(!net||!net.live)setMsg(errText(e))});
 }
 async function startJoin(){audio();
  const code=codeIn.value.trim().toUpperCase();
- if(!/^[A-Z0-9]{4}$/.test(code)){setMsg('Écris le code à 4 caractères que l’autre joueur voit sur son écran.');codeIn.focus();return}
+ if(!CODE_RE.test(code)){setMsg('Tape le code (3 à 10 lettres ou chiffres) que l’autre joueur t’a donné.');codeIn.focus();return}
  try{await loadPeer()}catch(e){setMsg('Impossible de charger le module réseau. Il faut une connexion Internet.');return}
  const peer=new Peer(PEER_OPTS);
  net={role:'guest',peer,conn:null,live:false};uiNet();setMsg('Connexion à la partie '+code+'…');
@@ -653,7 +655,7 @@ async function startJoin(){audio();
 }
 function quitNet(){const n=net;net=null;$('shareRow').hidden=true;releaseWake();if(n){try{n.conn&&n.conn.close()}catch(e){}try{n.peer.destroy()}catch(e){}}
  K[0]={};K[1]={};paused=false;state='title';loadLayout(0);theme=0;makeCoins();hams=LY.ham.map(([x,g])=>({x,g,got:0}));B=[];FB=[];pops=[];parts=[];resetPlayers();O={throwT:0};uiNet();
- setMsg('Chacun ouvre ce jeu sur son ordinateur ou son téléphone. L’un crée la partie et joue Tino, l’autre tape le code et joue Nina.')}
+ setMsg('Joueur 1 : tape le code de ton choix (3 à 10 lettres ou chiffres, par exemple TINO42) puis « Créer avec ce code », et envoie ce code à l’autre joueur. Joueur 2 : tape le même code puis « Rejoindre ce code ».')}
 $('hostBtn').onclick=startHost;$('joinBtn').onclick=startJoin;$('quitBtn').onclick=quitNet;
 /* lien à envoyer : l'autre joueur l'ouvre et rejoint directement */
 const onWeb=/^https?:$/.test(location.protocol);
@@ -669,7 +671,7 @@ function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&net)keepAwake()});
 /* ouverture par un lien ?partie=XXXX : on remplit le code et on rejoint */
 {const q=new URLSearchParams(location.search).get('partie');
- if(q&&/^[A-Za-z0-9]{4}$/.test(q)){codeIn.value=q.toUpperCase();history.replaceState(null,'',location.pathname);setTimeout(()=>{startJoin();keepAwake()},300)}}
+ if(q&&/^[A-Za-z0-9]{3,10}$/.test(q)){codeIn.value=q.toUpperCase();history.replaceState(null,'',location.pathname);setTimeout(()=>{startJoin();keepAwake()},300)}}
 codeIn.addEventListener('keydown',e=>{if(e.key==='Enter')startJoin()});
 
 /* côté Tino : reçoit les touches de Nina, envoie l'état du jeu */
