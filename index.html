@@ -85,7 +85,7 @@ kbd{font:400 10px "Press Start 2P",monospace;background:#2a1b57;border:1px solid
 <button class="tog" id="sfxBtn">Bruitages : oui</button>
 </div>
 <p class="story">Le troll Grondar a enfermé la princesse Lila tout en haut de la tour. Grimpe avec Tino l'ouvrier avant que le bonus tombe à zéro. À chaque tableau terminé, le décor change et les échelles ne sont plus au même endroit : Noël au village, fête de Hanoukka, chantier, ville la nuit, forêt, volcan, planète lumineuse dans l'espace, océan, usine à gâteaux, tennis géant, stade de foot… puis on recommence, un peu plus vite. Chaque tableau réussi rapporte une vie.</p>
-<p class="story"><b class="p2">À deux</b>, Nina (casque rose) grimpe avec Tino. Les vies sont communes : si l'un tombe, il revient en bas tant qu'il reste une vie en réserve, pendant que l'autre continue. Le premier qui arrive en haut libère Lila pour toute l'équipe. Sur l'écran d'accueil, appuie sur <kbd>1</kbd> ou <kbd>2</kbd> pour choisir.</p>
+<p class="story"><b class="p2">À deux</b>, Nina (casque rose) grimpe avec Tino. En réseau, l'équipe commence avec 6 vies. Les vies sont communes : si l'un tombe, il revient en bas tant qu'il reste une vie en réserve, pendant que l'autre continue. Le premier qui arrive en haut libère Lila pour toute l'équipe. Sur l'écran d'accueil, appuie sur <kbd>1</kbd> ou <kbd>2</kbd> pour choisir.</p>
 <ul class="legend">
 <li><b>Tonneau</b> : saute par-dessus, +100 (bleu +200). Selon le décor : boules de neige, beignets, météorites, poissons, gâteaux, balles de tennis ou ballons de foot</li>
 <li><b>Ça tombe du ciel !</b> Dans l'usine, au tennis et au foot, un <b>!</b> rouge et une ombre annoncent où ça va tomber</li>
@@ -302,7 +302,7 @@ const living=()=>PL.filter(alive);
 function nearest(g){let bp=null;for(const p of living())if(!bp||Math.abs(p.g-g)<Math.abs(bp.g-g))bp=p;return bp}
 function startLevel(fresh){theme=[9,10,0,1,2,3,4,5,6,7,8][(level-1)%11];loadLayout(theme);if(fresh)makeCoins();
  B=[];FB=[];pops=[];parts=[];hams=LY.ham.map(([x,g])=>({x,g,got:0}));resetPlayers();O={throwT:0};bonus=5000;nextSpawn=60;dropT=220;state='ready';timer=110}
-function newGame(n){if(n)NP=n;if(net)NP=2;updNpBtn();score=0;level=1;lives=3;money=0;nextLife=300;startLevel(true)}
+function newGame(n){if(n)NP=n;if(net)NP=2;updNpBtn();score=0;level=1;lives=net?6:3;money=0;nextLife=300;startLevel(true)}
 /* un joueur touché tombe ; si l'autre est encore debout, le jeu continue */
 function die(p){if(state!=='play'||!alive(p)||p.inv>0)return;sfx('hit');p.dying=110;
  if(!living().length){state='dying';timer=110}}
