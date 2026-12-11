@@ -31,6 +31,18 @@ body{touch-action:manipulation;margin:0;background:radial-gradient(ellipse at to
 canvas{display:block;width:100%;aspect-ratio:448/512;border-radius:10px;background:#000;box-shadow:0 0 0 4px #0b0720,0 0 30px #7a5cff44;touch-action:none}
 </style>
 <div class="cab">
+<section class="net" aria-label="Jeu en réseau">
+<h2>Jeu en réseau</h2>
+<div class="row" id="netMenu">
+<input id="codeIn" maxlength="10" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie">
+<button id="hostBtn">Créer avec ce code</button>
+<button id="joinBtn" class="alt">Rejoindre ce code</button>
+</div>
+<div id="netCode" class="code" hidden></div>
+<div class="row" id="shareRow" hidden><button id="shareBtn" class="alt">Envoyer le lien</button><span id="shareUrl" style="font-size:13px;word-break:break-all;color:#b9a9e0"></span></div>
+<p id="netMsg">Joueur 1 : tape le code de ton choix (3 à 10 lettres ou chiffres, par exemple TINO42) puis « Créer avec ce code », et envoie ce code à l’autre joueur. Joueur 2 : tape le même code puis « Rejoindre ce code ».</p>
+<div class="row" style="margin-top:10px"><button id="quitBtn" class="alt" hidden>Quitter le réseau</button></div>
+</section>
 <div class="marq"><h1>La Tour de Grondar</h1><p>Sauve la princesse Lila, seul ou à deux !</p></div>
 <div class="screen"><canvas id="c" width="896" height="1024" aria-label="Jeu : grimpe la tour en évitant les tonneaux et les boules de feu"></canvas></div>
 <style>
@@ -54,7 +66,7 @@ kbd{font:400 10px "Press Start 2P",monospace;background:#2a1b57;border:1px solid
 <button class="j" data-k="jump">SAUT</button>
 </div>
 <style>
-.net{margin:22px 4px 0;padding:16px;border-radius:14px;background:#22174a;border:2px solid #4a3a8a}
+.net{margin:0 0 18px;padding:16px;border-radius:14px;background:#22174a;border:2px solid #4a3a8a}
 .net h2{margin:0 0 10px;font:400 11px/1.4 "Press Start 2P",monospace;color:var(--acc)}
 .net .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .net button{font:400 10px "Press Start 2P",monospace;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--hot);color:#fff;box-shadow:0 4px 0 #8e1f2a;cursor:pointer}
@@ -64,18 +76,6 @@ kbd{font:400 10px "Press Start 2P",monospace;background:#2a1b57;border:1px solid
 .net .code{font:400 clamp(26px,9vw,40px)/1.2 "Press Start 2P",monospace;color:var(--acc);letter-spacing:.12em;margin:4px 0 2px}
 .net p{margin:10px 0 0;color:#d9ccf5;font-size:15px}
 </style>
-<section class="net" aria-label="Jeu en réseau">
-<h2>Jeu en réseau</h2>
-<div class="row" id="netMenu">
-<input id="codeIn" maxlength="10" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie">
-<button id="hostBtn">Créer avec ce code</button>
-<button id="joinBtn" class="alt">Rejoindre ce code</button>
-</div>
-<div id="netCode" class="code" hidden></div>
-<div class="row" id="shareRow" hidden><button id="shareBtn" class="alt">Envoyer le lien</button><span id="shareUrl" style="font-size:13px;word-break:break-all;color:#b9a9e0"></span></div>
-<p id="netMsg">Joueur 1 : tape le code de ton choix (3 à 10 lettres ou chiffres, par exemple TINO42) puis « Créer avec ce code », et envoie ce code à l’autre joueur. Joueur 2 : tape le même code puis « Rejoindre ce code ».</p>
-<div class="row" style="margin-top:10px"><button id="quitBtn" class="alt" hidden>Quitter le réseau</button></div>
-</section>
 <div class="info">
 <span><b class="p1">Tino</b> <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> saut <kbd>Espace</kbd> ou <kbd>Entrée</kbd></span>
 <span><b class="p2">Nina</b> <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> saut <kbd>F</kbd></span>
@@ -531,6 +531,7 @@ function drawCoin(c){const w=Math.abs(Math.cos(frame*.08+c.x*.1))*5+1;ctx.fillSt
 function txt(s,x,y,c,sz,al){ctx.font=sz+'px '+FT;ctx.textAlign=al||'left';ctx.fillStyle='#000a';ctx.fillText(s,x+2,y+2);ctx.fillStyle=c;ctx.fillText(s,x,y);ctx.textAlign='left'}
 function hud(){
  R(0,0,W,38,'#0008');
+ if(net){const ok=net.live,t=ok?'EN RÉSEAU : '+(net.role==='host'?'TINO':'NINA'):'NON CONNECTÉ';R(W-150,40,150,14,'#0009');txt(t,W-6,51,ok?'#7affb0':'#ff6a5a',6,'right')}
  txt('SCORE',10,16,'#ff8a7a',8);txt(String(score).padStart(6,'0'),10,30,'#fff',10);
  txt('RECORD',W/2,16,'#ff8a7a',8,'center');txt(String(best).padStart(6,'0'),W/2,30,'#fff',10,'center');
  txt('NIVEAU '+level,W-10,16,'#5fe0f0',8,'right');
@@ -557,7 +558,7 @@ function draw(){
  for(const p of pops)txt(String(p.txt),p.x<120?120:p.x>W-120?W-120:p.x,p.y-(50-p.t)*.4,'#ffd23f',String(p.txt).length>8?7:8,'center');
  hud();
  if(state==='title'&&net)overlay([['LA TOUR DE GRONDAR','#ffd23f',12],['Partie en réseau','#fff',8],['Tu joues '+(net.role==='host'?'TINO':'NINA'),net.role==='host'?'#ff8a1f':'#2ac4bc',9],[net.live?'ESPACE ou SAUT':'En attente...','#5fe0f0',9],[net.live?'pour commencer':'de l’autre joueur','#5fe0f0',8]]);
- else if(state==='title')overlay([['LA TOUR DE GRONDAR','#ffd23f',12],['Sauve la princesse !','#fff',8],['1 : UN JOUEUR','#5fe0f0',9],['2 : TINO + NINA','#ff86c8',9],['ESPACE : '+NP+' joueur'+(NP>1?'s':''),'#fff',7]]);
+ else if(state==='title')overlay([['LA TOUR DE GRONDAR','#ffd23f',12],['1 : UN JOUEUR','#5fe0f0',9],['2 : À DEUX, MÊME CLAVIER','#ff86c8',8],['Deux appareils ?','#fff',8],['Jeu en réseau, en haut','#7affb0',8]]);
  if(state==='ready')overlay([['NIVEAU '+level,'#ffd23f',16],[THEMES[theme].name,'#ff9ccb',9],[level===1?(NP>1?'Bonne chance à deux !':'Bonne chance !'):'Grondar s’énerve...','#fff',8],['Vitesse x'+(1+.18*D()).toFixed(1),'#5fe0f0',8]]);
  if(state==='win'&&timer<120)overlay([['BRAVO !','#ffd23f',18],['Lila est libre !','#ff9ccb',9],['+1 VIE','#7affb0',9],['...mais Grondar l’emmène','#fff',7],['plus haut !','#fff',7]]);
  if(state==='over')overlay([['PARTIE TERMINÉE','#ff6a5a',13],['Score : '+score,'#fff',9],['Argent : '+money,'#ffd23f',9],['Record : '+best,'#ffd23f',9],['ENTRÉE pour rejouer','#5fe0f0',8]]);
